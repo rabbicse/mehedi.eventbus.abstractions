@@ -1,26 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- The publish workflow increments the third segment before packing: 2.0.0 is published as 2.0.1. -->
-    <Version>2.0.1</Version>
-    <IsAotCompatible>true</IsAotCompatible>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
-  <!-- NuGet package metadata -->
-  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>3.0.0</Version>
     <PackageId>Mehedi.EventBus.Abstractions</PackageId>
     <Title>Mehedi.EventBus.Abstractions</Title>
     <Authors>Md Mehedi Hasan</Authors>
-    <Description>Broker-agnostic contracts for event-driven .NET services: a base IntegrationEvent with stable wire names and partition keys, typed event handlers, a producer, and a transactional outbox port. Build Apache Kafka, RabbitMQ or any other transport against one small, dependency-free API.</Description>
-    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;kafka;rabbitmq;outbox;microservices;event-driven;asp.net-core</PackageTags>
+    <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports (Mehedi.EventBus.Kafka) and the transactional outbox/inbox (Mehedi.EventBus.Outbox) build on it.</Description>
+    <PackageTags>eventbus;event-bus;integration-events;messaging;microservices;event-driven;outbox;inbox;dotnet;net10</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageReleaseNotes>2.0: targets .NET 10. Adds typed handlers (IIntegrationEventHandler&lt;T&gt;), stable event names ([IntegrationEventName]), partition keys, and the IIntegrationEventOutbox port. Event ids are now time-ordered (UUID v7) and Id/CreationDate are init-only. .NET 8 applications stay on 1.x.</PackageReleaseNotes>
-    <!-- Source Link and symbols, so consumers can step into the code. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
@@ -29,7 +25,9 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
 </Project>

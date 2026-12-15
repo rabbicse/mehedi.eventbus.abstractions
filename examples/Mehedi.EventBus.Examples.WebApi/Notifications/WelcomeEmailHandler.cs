@@ -1,14 +1,16 @@
+using Mehedi.EventBus.Examples.WebApi.Kyc;
+
 namespace Mehedi.EventBus.Examples.WebApi.Notifications;
 
 /// <summary>A second, independent consumer of the same event. This one uses the producer's contract type.</summary>
 public sealed partial class WelcomeEmailHandler(ILogger<WelcomeEmailHandler> logger)
-    : IIntegrationEventHandler<Kyc.CustomerCreatedEvent>
+    : IIntegrationEventHandler<CustomerCreatedEvent>
 {
-    public Task HandleAsync(Kyc.CustomerCreatedEvent @event, CancellationToken cancellationToken)
+    public Task HandleAsync(CustomerCreatedEvent @event, ConsumeContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(@event);
 
-        LogWelcomeEmail(@event.Email, @event.EventName, @event.Id);
+        LogWelcomeEmail(@event.Email, context.EventName, @event.EventId);
         return Task.CompletedTask;
     }
 

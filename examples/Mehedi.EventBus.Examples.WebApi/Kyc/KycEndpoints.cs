@@ -7,17 +7,14 @@ internal static class KycEndpoints
 
     public static IEndpointRouteBuilder MapKyc(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/kyc/customers", async (RegisterCustomer request, IEventProducer producer, CancellationToken cancellationToken) =>
+        app.MapPost("/kyc/customers", async (RegisterCustomer request, IEventPublisher publisher, CancellationToken cancellationToken) =>
         {
             // In a real service, save the customer and the event in one transaction with IIntegrationEventOutbox.
             var customerId = Guid.CreateVersion7();
-            var published = await producer.PublishAsync(
+            await publisher.PublishAsync("kyc.customers", customerId.ToString("D"),
                 new CustomerCreatedEvent(customerId, request.FirstName, request.LastName, request.Email),
                 cancellationToken);
-
-            return published
-                ? Results.Accepted($"/ordering/customers/{customerId}", new { customerId })
-                : Results.Problem("The event could not be published.");
+            return Results.Accepted($"/ordering/customers/{customerId}", new { customerId });
         });
 
         return app;
