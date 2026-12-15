@@ -1,27 +1,36 @@
-name: publish Mehedi.EventBus.Kafka to nuget
+name: publish Mehedi.EventBus.Abstractions to nuget
 on:
   workflow_dispatch:
   push:
-    branches: 
+    branches:
       - master
     paths:
       - 'src/Mehedi.EventBus.Abstractions/**'
-      
+
+permissions:
+  contents: write   # commit the version bump and push the tag
+  id-token: write   # trusted publishing: lets NuGet/login exchange a GitHub OIDC token for a NuGet key
+
+# Never run two publishes at once: both would bump to the same version.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: list on nuget
     runs-on: ubuntu-latest
+    # Must match the Environment field of the nuget.org trusted publishing policy.
+    environment: nuget
     steps:
-      - uses: actions/checkout@v2.3.4
+      - uses: actions/checkout@v4
 
-      # Required for a specific dotnet version that doesn't come with ubuntu-latest / windows-latest
-      # Visit bit.ly/2synnZl to see the list of SDKs that are pre-installed with ubuntu-latest / windows-latest
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v1
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
-      # Increment the version
+      # Increment the third version segment, e.g. 2.0.0 -> 2.0.1. Committed only after a successful push.
       - name: Bump build version
         id: bump
         uses: vers-one/dotnet-project-version-updater@v1.6
@@ -29,25 +38,36 @@ jobs:
           file: "src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj"
           version: bump-build
 
-      - run: |
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Pack
+        run: dotnet pack src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj --configuration Release --output artifacts
+
+      # Trusted publishing: a short-lived (1 hour) API key instead of a stored secret.
+      # Requested right before the push so it cannot expire first.
+      - name: NuGet login (OIDC -> temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}   # nuget.org profile name, not the email address
+
+      # Pushes the .nupkg and the matching .snupkg symbol package.
+      - name: Push to nuget.org
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+
+      - name: Commit version bump and tag
+        run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git config --global credential.helper store
-          
-          git add .
+          git add src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj
           git commit -m "Bump project version to ${{ steps.bump.outputs.newVersion }}"
-          git push 
-      
-      # Publish
-      - name: publish on version change
-        id: publish_nuget
-        uses: brandedoutcast/publish-nuget@v2
+          git tag "v${{ steps.bump.outputs.newVersion }}"
+          git push origin HEAD "v${{ steps.bump.outputs.newVersion }}"
+
+      - uses: actions/upload-artifact@v4
         with:
-          PROJECT_FILE_PATH: src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj # Relative to repository root
-          BUILD_CONFIGURATION: Release
-          # VERSION_FILE_PATH: Directory.Build.props # Filepath with version info, relative to repository root. Defaults to project file
-          VERSION_REGEX: <Version>(.*)<\/Version> # Regex pattern to extract version info in a capturing group
-          TAG_COMMIT: true # Flag to enable / disable git tagging
-          TAG_FORMAT: v* # Format of the git tag, [*] gets replaced with version
-          NUGET_KEY: ${{secrets.NUGET_API_KEY}} # nuget.org API key
-        continue-on-error: true
+          name: nuget-packages
+          path: artifacts/
