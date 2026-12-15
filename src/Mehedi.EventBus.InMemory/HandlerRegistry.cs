@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Mehedi.EventBus.Examples.InMemory;
+namespace Mehedi.EventBus.InMemory;
 
 /// <summary>Maps wire names to the handlers that consume them.</summary>
 internal sealed class HandlerRegistry

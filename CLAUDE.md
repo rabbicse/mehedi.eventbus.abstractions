@@ -26,7 +26,7 @@ All public types are in namespace `Mehedi.EventBus` (not `Mehedi.EventBus.Abstra
 - `IntegrationEvent` sets `Id` (UUID v7, from the same instant as `CreationDate`) in its constructor. Both properties are `init` plus `[JsonInclude]`. `EventName` is `[JsonIgnore]`, and the partition key is a method (`GetPartitionKey()`), so neither ends up in the payload. Keep it that way.
 - Producing: `IEventProducer.PublishAsync` sends immediately, while `IIntegrationEventOutbox.Add` stores the event for the transactional outbox (implemented elsewhere, for EF Core).
 - Consuming: transports resolve `IIntegrationEventHandler<TEvent>` from DI. `IEventConsumer`, which raises C# events, is the legacy low-level API and is kept for compatibility.
-- `examples/Mehedi.EventBus.Examples.InMemory` is a reference transport, not a shipped package (`IsPackable=false`). It shows the pattern real transports follow: a JSON envelope with the name and the partition key, a registry of generic delegates keyed by wire name, and dispatch in one DI scope per handler. `examples/...WebApi` uses it.
+- `src/Mehedi.EventBus.InMemory` is a second NuGet package: an in-process transport and the reference for how real transports work. It uses a JSON envelope with the name and the partition key, a registry of generic delegates keyed by wire name, and dispatch in one DI scope per handler. It uses reflection-based System.Text.Json, so it is deliberately not marked AOT-compatible. It references Abstractions as a project, which packs as a NuGet dependency on the Abstractions `<Version>` in its csproj, so that version must already be on nuget.org. `examples/Mehedi.EventBus.Examples.WebApi` uses it.
 
 Any change to the public interfaces is a breaking change for downstream transport packages.
 
@@ -40,6 +40,7 @@ On `master`, `.github/workflows/publish.yml` runs on every push that touches `sr
 - Don't bump the third segment by hand. Edit `<Version>` yourself only for major or minor changes; setting `2.1.0` publishes `2.1.1`.
 - Expect a bot commit on `master` after merging source changes. Pull before further work.
 - Changes only to examples, tests, workflows or the README don't publish.
+- `Mehedi.EventBus.InMemory` has its own workflow, `publish-inmemory.yml`, triggered by `src/Mehedi.EventBus.InMemory/**`. It publishes the csproj `<Version>` as-is if nuget.org doesn't have it yet, otherwise the next patch, and tags `inmemory-v<version>`. Its trusted publishing policy is separate (workflow file `publish-inmemory.yml`).
 - It uses nuget.org trusted publishing (OIDC through `NuGet/login@v1`), not a stored API key. It depends on the `NUGET_USER` repo secret (the nuget.org profile name), the `nuget` GitHub environment, and a nuget.org policy for workflow file `publish.yml`. Renaming the file or the environment breaks publishing until the policy is updated.
 
 The root `README.md` is packed into the NuGet package and is the nuget.org package page, so keep its links absolute (GitHub URLs); relative links break on nuget.org.

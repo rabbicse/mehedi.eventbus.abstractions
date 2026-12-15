@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Mehedi.EventBus.Examples.InMemory\Mehedi.EventBus.Examples.InMemory.csproj" />
+    <ProjectReference Include="..\..\src\Mehedi.EventBus.InMemory\Mehedi.EventBus.InMemory.csproj" />
   </ItemGroup>
 
 </Project>

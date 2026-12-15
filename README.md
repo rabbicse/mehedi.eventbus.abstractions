@@ -53,14 +53,15 @@ No configuration and no runtime dependencies: the whole API is seven small types
 ## Install
 
 ```bash
-dotnet add package Mehedi.EventBus.Abstractions
+dotnet add package Mehedi.EventBus.Abstractions   # the contracts
+dotnet add package Mehedi.EventBus.InMemory       # an in-process transport, to get going right away
 ```
 
-That's the contracts. To move messages you also need a transport; see [Choose a transport](#choose-a-transport).
+Move to a broker later by swapping the transport; see [Choose a transport](#choose-a-transport).
 
 ## Quick start (5 minutes)
 
-This walks through a complete publish-and-consume flow in an ASP.NET Core app, using the in-memory transport from the [examples](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/examples).
+This walks through a complete publish-and-consume flow in an ASP.NET Core app, using the [`Mehedi.EventBus.InMemory`](https://www.nuget.org/packages/Mehedi.EventBus.InMemory/) transport.
 
 **1. Define an event.** Records are a natural fit: immutable, with value equality.
 
@@ -125,14 +126,14 @@ The example has a KYC "service" that publishes, an ordering "service" that consu
 | Transport | Package | Status |
 |---|---|---|
 | Apache Kafka | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.Kafka?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.Kafka/) [`Mehedi.EventBus.Kafka`](https://github.com/rabbicse/mehedi.eventbus.kafka) | Implements `IEventProducer` and `IEventConsumer`. |
-| In-memory | [`examples/Mehedi.EventBus.Examples.InMemory`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/examples/Mehedi.EventBus.Examples.InMemory) | Reference implementation with typed handlers and name-based routing, for tests and samples. Copy the folder into your solution. |
+| In-process | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.InMemory?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.InMemory/) [`Mehedi.EventBus.InMemory`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/src/Mehedi.EventBus.InMemory) | Typed handlers, name-based routing, one DI scope per handler. For tests, local development and modular monoliths. Not durable. |
 | Your broker | Implement the interfaces | See [Write your own transport](#write-your-own-transport). |
 
 > **Kafka today:** `Mehedi.EventBus.Kafka` 2.0.x routes messages by .NET type name and delivers them through `IEventConsumer.EventReceived`, so producer and consumer share a contracts assembly. Typed handlers and wire names are not in a Kafka release yet.
 
 ### Write your own transport
 
-A transport for RabbitMQ, Azure Service Bus, NATS or anything else follows the same steps. The [in-memory example](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/examples/Mehedi.EventBus.Examples.InMemory) does all of them in under 200 lines:
+A transport for RabbitMQ, Azure Service Bus, NATS or anything else follows the same steps. [`Mehedi.EventBus.InMemory`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/src/Mehedi.EventBus.InMemory) does all of them in under 250 lines, so use it as a template:
 
 1. **Publish:** implement `IEventProducer`. Serialize the event with its runtime type (`JsonSerializer.Serialize(e, e.GetType())`), send `e.EventName` as a header and `e.GetPartitionKey()` as the message or routing key.
 2. **Register:** for each `AddHandler<TEvent, THandler>()`, map `IntegrationEventName.Of<TEvent>()` to a delegate that deserializes into `TEvent` and calls the handler. Building this generic delegate once at registration avoids reflection on every message.

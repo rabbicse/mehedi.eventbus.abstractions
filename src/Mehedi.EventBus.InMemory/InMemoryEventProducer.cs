@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace Mehedi.EventBus.Examples.InMemory;
+namespace Mehedi.EventBus.InMemory;
 
 /// <summary>Publishes integration events to an in-process channel.</summary>
 internal sealed class InMemoryEventProducer(Channel<Envelope> channel) : IEventProducer

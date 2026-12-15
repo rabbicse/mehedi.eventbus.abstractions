@@ -1,4 +1,4 @@
-namespace Mehedi.EventBus.Examples.InMemory;
+namespace Mehedi.EventBus.InMemory;
 
 /// <summary>
 /// What travels over the "broker": the wire name and the JSON payload. A Kafka transport would put

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Mehedi.EventBus.Examples.InMemory;
+namespace Mehedi.EventBus.InMemory;
 
 /// <summary>
 /// Reads envelopes from the channel and calls every registered handler, each in its own DI scope,
