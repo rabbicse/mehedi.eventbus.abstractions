@@ -11,27 +11,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 dotnet restore
 dotnet build --configuration Release --no-restore
-dotnet test --no-restore --verbosity normal   # CI also passes --collect:"XPlat Code Coverage" --logger trx --results-directory coverage
-dotnet test --filter "FullyQualifiedName~<TestName>"   # single test
+dotnet test                                          # xunit.v3 on Microsoft.Testing.Platform (see global.json)
+dotnet test -- --filter-method "*<TestName>*"        # single test
 dotnet pack src/Mehedi.EventBus.Abstractions -c Release
 ```
 
-There is currently no test project in the solution (the `tests/` folder is empty and untracked). README lists xUnit as the intended framework; a new test project must be added to `Mehedi.EventBus.Abstractions.sln` for CI's `dotnet test` to pick it up.
+Tests live in `tests/Mehedi.EventBus.Abstractions.Tests` (xunit.v3, AwesomeAssertions). Package versions are in `Directory.Packages.props`.
 
 ## Architecture
 
 All public types are in namespace `Mehedi.EventBus` (note: not `Mehedi.EventBus.Abstractions`), in `src/Mehedi.EventBus.Abstractions/`:
 
-- `IntegrationEvent` — base `record` (adapted from dotnet/eShop) with `Id` (Guid) and `CreationDate` (UTC), both `[JsonInclude]` for System.Text.Json serialization. Concrete events derive from it.
-- `IEventProducer` — `PublishAsync(IntegrationEvent, CancellationToken)` returning `Task<bool>` success.
-- `IEventConsumer` — `Subscribe(topicName)` then `StartConsumeAsync(...)`; delivers events via the `EventReceived` (async `EventReceivedHandler`) and `ExceptionThrown` (`ExceptionThrownHandler`) events rather than callbacks/handlers registered per type.
+- `IntegrationEvent` (`EventId`, `OccurredOnUtc`) plus `[EventName("svc.event.v1")]`. The wire name, never a .NET type name, identifies an event; `EventTypeRegistry` maps names to types.
+- Publishing: `IEventPublisher`/`EventPublisher` serializes (`IEventSerializer`, System.Text.Json web defaults) via `EventMessageFactory` into an `OutgoingMessage` and hands it to the transport's `IEventProducer`. `IEventPublisher` is registered as a factory so consume-only services pass `ValidateOnBuild`.
+- Consuming: transports call `IMessageDispatcher.DispatchAsync(IncomingMessage, consumerName, ct)`. `MessageDispatcher` opens one DI scope per message and runs `IConsumeFilter`s (first added is outermost) then every `IIntegrationEventHandler<T>`; returns `DispatchOutcome`.
+- `EventHeaders` (standard header names), `TraceContext` (W3C) and `EventBusDiagnostics` (ActivitySource `Mehedi.EventBus`).
+- `AddEventBus(bus => ...)` returns an `EventBusBuilder`; transport packages add extension methods on it (`AddKafka`, `AddOutbox`, ...).
 
 Any change to these interfaces is a breaking change for downstream implementation packages.
 
 ## Release / versioning
 
 Two release lines:
-- `master` → 2.x, targets `net10.0`.
+- `master` → 3.x, targets `net10.0`.
 - `release/net8` → 1.x, targets `net8.0`; maintenance only. Its workflows trigger on `release/net8` instead of `master`. Port fixes there by cherry-picking; don't merge `master` into it.
 
 On each branch, `.github/workflows/publish.yml` runs on every push to that branch that touches `src/Mehedi.EventBus.Abstractions/**`: it auto-bumps the build number in the `<Version>` element of the `.csproj`, commits that bump back to the branch as `github-actions`, then publishes to NuGet and tags `v<version>`. Consequently:
