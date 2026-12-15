@@ -2,9 +2,9 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.InMemory?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.InMemory/)
 
-An in-process transport for [Mehedi.EventBus.Abstractions](https://www.nuget.org/packages/Mehedi.EventBus.Abstractions/). It publishes integration events and runs your typed `IIntegrationEventHandler<T>` handlers inside the same application.
+An in-process transport for [Mehedi.EventBus.Abstractions](https://www.nuget.org/packages/Mehedi.EventBus.Abstractions/). It publishes integration events and runs your typed handlers and consume filters inside the same application, through the same `IMessageDispatcher` that broker transports use.
 
-Use it for **integration tests, local development, samples and modular monoliths**. When you need a real broker, swap it for a transport such as [Mehedi.EventBus.Kafka](https://www.nuget.org/packages/Mehedi.EventBus.Kafka/). Events and handlers stay the same.
+Use it for **integration tests, local development, samples and modular monoliths**. When you need a real broker, swap `AddInMemory()` for a broker transport such as Kafka. Events, handlers and filters stay the same.
 
 ```bash
 dotnet add package Mehedi.EventBus.InMemory
@@ -15,34 +15,42 @@ dotnet add package Mehedi.EventBus.InMemory
 ```csharp
 using Mehedi.EventBus;
 
-[IntegrationEventName("kyc.customer-created.v1")]
+[EventName("kyc.customer-created.v1")]
 public sealed record CustomerCreatedEvent(Guid CustomerId, string Name) : IntegrationEvent;
 
 public sealed class CustomerCreatedHandler(ILogger<CustomerCreatedHandler> logger)
     : IIntegrationEventHandler<CustomerCreatedEvent>
 {
-    public Task HandleAsync(CustomerCreatedEvent @event, CancellationToken cancellationToken)
+    public Task HandleAsync(CustomerCreatedEvent @event, ConsumeContext context, CancellationToken cancellationToken)
     {
-        logger.LogInformation("Customer {Name} created", @event.Name);
+        logger.LogInformation("Customer {Name} created ({EventId})", @event.Name, context.EventId);
         return Task.CompletedTask;
     }
 }
 ```
 
 ```csharp
-builder.Services.AddInMemoryEventBus()
-    .AddHandler<CustomerCreatedEvent, CustomerCreatedHandler>();
+builder.Services
+    .AddEventBus(bus => bus.AddHandler<CustomerCreatedEvent, CustomerCreatedHandler>())
+    .AddInMemory();
 
 // Anywhere in the app:
-await producer.PublishAsync(new CustomerCreatedEvent(Guid.CreateVersion7(), "Ada Lovelace"), ct);
+await publisher.PublishAsync("kyc.customers", customerId.ToString(), new CustomerCreatedEvent(customerId, "Ada Lovelace"), ct);
 ```
 
 ## How it behaves
 
-- **Routed by wire name.** A handler receives every event whose `[IntegrationEventName]` matches its own event type, even when publisher and handler use different classes. Each event goes through a JSON round trip, just as it would over a broker.
-- **Several handlers per event.** Each handler runs in its own DI scope, in registration order.
-- **Failures are isolated.** An exception from a handler is logged and doesn't stop the other handlers or the bus.
-- **Asynchronous.** `PublishAsync` returns once the event is queued; a hosted service handles it in the background. Set `AddInMemoryEventBus(o => o.Capacity = 1000)` to make publishers wait when the queue is full.
-- **Not durable.** Queued events are lost when the process stops. For events that must survive restarts or reach other services, use a broker transport and the transactional outbox.
+- **Same path as a broker.** Each event is serialized and gets the standard headers (`event-name`, `event-id`, `occurred-on`, trace context). Then it goes through `IMessageDispatcher`: one DI scope per message, consume filters, then every handler.
+- **In order, one at a time.** Messages are handled in publish order, whatever their topic.
+- **Failures are isolated.** An exception from a handler is logged and the message is dropped. The bus keeps running.
+- **Asynchronous.** `PublishAsync` returns once the message is queued. Use `AddInMemory(o => o.Capacity = 1000)` to make publishers wait when the queue is full.
+- **Not durable.** Queued messages are lost when the process stops. For events that must survive restarts or reach other services, use a broker transport and a transactional outbox.
 
-Requires .NET 10 and Mehedi.EventBus.Abstractions 2.x. Source, examples and docs: https://github.com/rabbicse/mehedi.eventbus.abstractions
+## Versions
+
+| Mehedi.EventBus.InMemory | Mehedi.EventBus.Abstractions |
+|---|---|
+| 2.x | 3.x (this README) |
+| 1.x | 2.x (`AddInMemoryEventBus().AddHandler<TEvent, THandler>()`) |
+
+Requires .NET 10. Source, examples and docs: https://github.com/rabbicse/mehedi.eventbus.abstractions

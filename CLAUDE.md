@@ -4,40 +4,51 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`Mehedi.EventBus.Abstractions` is a small .NET 10 class library published to NuGet. It defines broker-agnostic contracts for event-driven messaging; concrete broker integrations (Kafka, RabbitMQ, etc.) live in separate packages that reference this one and implement these interfaces. Keep this package free of broker-specific dependencies.
+Two NuGet packages for event-driven .NET 10 services:
+
+- `Mehedi.EventBus.Abstractions` (3.x): the broker-agnostic core. It covers events and wire names, the publisher, typed handlers, consume filters, the dispatcher and tracing. It may depend on `Microsoft.Extensions.*.Abstractions`, but never on a broker client.
+- `Mehedi.EventBus.InMemory` (2.x): an in-process transport, and the reference for how transports work.
+
+Other transports and companions live in separate repositories and build on the same API: `Mehedi.EventBus.Kafka` (3.x in development) and `Mehedi.EventBus.Outbox` (in development, with its own `IOutbox`).
 
 ## Commands
 
 ```bash
-dotnet restore
-dotnet build --configuration Release --no-restore
+dotnet build                                         # whole solution; analyzers run with warnings as errors
 dotnet test                                          # xunit.v3 on Microsoft.Testing.Platform (see global.json)
 dotnet test -- --filter-method "*<TestName>*"        # single test
 dotnet pack src/Mehedi.EventBus.Abstractions -c Release
+dotnet run --project examples/Mehedi.EventBus.Examples.WebApi   # http://localhost:5080, requests in the .http file
 ```
 
-Tests live in `tests/Mehedi.EventBus.Abstractions.Tests` (xunit.v3, AwesomeAssertions). Package versions are in `Directory.Packages.props`.
+- **Package versions** live only in `Directory.Packages.props` (central package management). A `Version` on a `PackageReference` fails the build (NU1008).
+- **Shared build settings** come from `Directory.Build.props`: `net10.0`, `AnalysisLevel=latest-recommended` and `TreatWarningsAsErrors`.
+- **Test projects** use `tests/Directory.Build.props`, which also relaxes the test-only rules (CA1707, CA1515, CA2263, xUnit1051).
 
 ## Architecture
 
-All public types are in namespace `Mehedi.EventBus` (note: not `Mehedi.EventBus.Abstractions`), in `src/Mehedi.EventBus.Abstractions/`:
+All public types are in namespace `Mehedi.EventBus` (not `Mehedi.EventBus.Abstractions`).
 
-- `IntegrationEvent` (`EventId`, `OccurredOnUtc`) plus `[EventName("svc.event.v1")]`. The wire name, never a .NET type name, identifies an event; `EventTypeRegistry` maps names to types.
-- Publishing: `IEventPublisher`/`EventPublisher` serializes (`IEventSerializer`, System.Text.Json web defaults) via `EventMessageFactory` into an `OutgoingMessage` and hands it to the transport's `IEventProducer`. `IEventPublisher` is registered as a factory so consume-only services pass `ValidateOnBuild`.
-- Consuming: transports call `IMessageDispatcher.DispatchAsync(IncomingMessage, consumerName, ct)`. `MessageDispatcher` opens one DI scope per message and runs `IConsumeFilter`s (first added is outermost) then every `IIntegrationEventHandler<T>`; returns `DispatchOutcome`.
-- `EventHeaders` (standard header names), `TraceContext` (W3C) and `EventBusDiagnostics` (ActivitySource `Mehedi.EventBus`).
-- `AddEventBus(bus => ...)` returns an `EventBusBuilder`; transport packages add extension methods on it (`AddKafka`, `AddOutbox`, ...).
+- **Events.** An event is an `IntegrationEvent` (abstract record; `EventId` is a UUID v7 from the same instant as `OccurredOnUtc`) plus `[EventName("svc.event.v1")]`. The wire name, never a .NET type name, identifies an event. `EventTypeRegistry` maps each name to exactly one type per process, so one process can't register two contract types with the same name.
+- **Publishing.** `IEventPublisher.PublishAsync(topic, key, event)` → `EventMessageFactory` → `IEventSerializer` (System.Text.Json web defaults, camelCase) → `OutgoingMessage` → the transport's `IEventProducer`. The key is the partition key. `IEventPublisher` is registered as a factory, so consume-only services pass `ValidateOnBuild`.
+- **Consuming.** Transports build an `IncomingMessage` (standard `EventHeaders`) and call `IMessageDispatcher.DispatchAsync`. `MessageDispatcher` opens one DI scope per message, runs the `IConsumeFilter`s (the first added is the outermost) and then every `IIntegrationEventHandler<T>`, and returns a `DispatchOutcome`. Handler exceptions propagate, and the transport decides whether to retry.
+- **Tracing.** `TraceContext` carries W3C headers, and `EventBusDiagnostics` provides the ActivitySource `Mehedi.EventBus`.
+- **Registration.** `AddEventBus(bus => ...)` returns an `EventBusBuilder`. Transports are extension methods on it: `AddInMemory()`, `AddKafka()`.
+- **The InMemory transport** is a channel-backed `IEventProducer` and a `BackgroundService` pump that feeds the dispatcher in publish order. `InMemoryMessagePump.ToIncoming` writes the same headers a broker transport would.
 
-Any change to these interfaces is a breaking change for downstream implementation packages.
+Any change to the public interfaces is a breaking change for downstream transport packages.
 
 ## Release / versioning
 
-Two release lines:
-- `master` → 3.x, targets `net10.0`.
-- `release/net8` → 1.x, targets `net8.0`; maintenance only. Its workflows trigger on `release/net8` instead of `master`. Port fixes there by cherry-picking; don't merge `master` into it.
+Release lines:
+- `master` → Abstractions 3.x and InMemory 2.x, `net10.0`.
+- `release/net8` → Abstractions 1.x, `net8.0`, maintenance only. Its workflows trigger on `release/net8`. Port fixes there by cherry-picking; don't merge `master` into it.
+- Abstractions 2.x and InMemory 1.x (the 2.x model on .NET 10) have no maintenance branch.
 
-On each branch, `.github/workflows/publish.yml` runs on every push to that branch that touches `src/Mehedi.EventBus.Abstractions/**`: it auto-bumps the build number in the `<Version>` element of the `.csproj`, commits that bump back to the branch as `github-actions`, then publishes to NuGet and tags `v<version>`. Consequently:
-- Don't bump the third (patch) segment by hand, because the workflow increments it before every publish. Setting `2.1.0` therefore publishes `2.1.1`. Edit `<Version>` yourself only for major or minor changes.
-- Expect a bot commit on the branch after merging source changes — pull before further work.
+Each package has a workflow on `master`, triggered by changes under its `src/` folder: `publish.yml` for Abstractions and `publish-inmemory.yml` for InMemory.
+- **Versioning:** a workflow publishes the csproj `<Version>` if nuget.org doesn't have it yet, otherwise the next patch. Only after a successful push does it commit the bump back and tag the release (`v<version>` or `inmemory-v<version>`). So set `<Version>` to the exact version you want for a new major or minor. Expect a bot commit after merging source changes, and pull before further work.
+- **Dependencies:** InMemory references Abstractions as a project, which packs as a NuGet dependency on the Abstractions `<Version>`, so that version must be published too.
+- **Publishing:** both workflows use nuget.org trusted publishing (`NuGet/login@v1`), with the `NUGET_USER` secret, the `nuget` environment, and one nuget.org policy per workflow file. Renaming a workflow file or the environment breaks publishing until the policy is updated.
+- **What doesn't publish:** changes only to examples, tests, workflows or the READMEs.
 
-The root `README.md` is packed into the NuGet package (`PackageReadmeFile`), so it doubles as the nuget.org package page.
+The root `README.md` and `src/Mehedi.EventBus.InMemory/README.md` are packed into their packages and are the nuget.org pages, so keep their links absolute (GitHub URLs).
