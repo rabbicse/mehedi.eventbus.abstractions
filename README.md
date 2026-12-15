@@ -44,7 +44,7 @@ await publisher.PublishAsync("kyc.customers", customer.Id.ToString(), new Custom
 ```
 
 `IEventPublisher` sends straight to the broker. The key is the partition key, so events with the same key stay in
-order. To publish exactly when a database change commits, stage the event with `IOutbox` from
+order. To publish exactly when a database change commits, stage the event with `IIntegrationEventOutbox` from
 Mehedi.EventBus.Outbox instead.
 
 ## Handling

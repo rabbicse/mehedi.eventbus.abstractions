@@ -1,0 +1,14 @@
+@host = http://localhost:5080
+
+### 1. The KYC service registers a customer and publishes kyc.customer-created.v1
+POST {{host}}/kyc/customers
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Lovelace",
+  "email": "ada@example.com"
+}
+
+### 2. The ordering service learned about the customer from the event
+GET {{host}}/ordering/customers

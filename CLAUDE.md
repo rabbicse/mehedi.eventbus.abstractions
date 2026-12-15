@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`Mehedi.EventBus.Abstractions` is a small .NET 10 class library published to NuGet. It defines broker-agnostic contracts for event-driven messaging; concrete broker integrations (Kafka, RabbitMQ, etc.) live in separate packages that reference this one and implement these interfaces. Keep this package free of broker-specific dependencies.
+`Mehedi.EventBus.Abstractions` is a small .NET 10 class library published to NuGet. It defines broker-agnostic contracts for event-driven messaging. Concrete broker integrations (for example `Mehedi.EventBus.Kafka`, in a separate repository) reference this package and implement its interfaces. Keep it free of broker-specific dependencies.
 
 ## Commands
 
@@ -14,13 +14,14 @@ dotnet build --configuration Release --no-restore
 dotnet test                                          # xunit.v3 on Microsoft.Testing.Platform (see global.json)
 dotnet test -- --filter-method "*<TestName>*"        # single test
 dotnet pack src/Mehedi.EventBus.Abstractions -c Release
+dotnet run --project examples/Mehedi.EventBus.Examples.WebApi
 ```
 
 Tests live in `tests/Mehedi.EventBus.Abstractions.Tests` (xunit.v3, AwesomeAssertions). Package versions are in `Directory.Packages.props`.
 
 ## Architecture
 
-All public types are in namespace `Mehedi.EventBus` (note: not `Mehedi.EventBus.Abstractions`), in `src/Mehedi.EventBus.Abstractions/`:
+All public types are in namespace `Mehedi.EventBus` (not `Mehedi.EventBus.Abstractions`), in `src/Mehedi.EventBus.Abstractions/`.
 
 - `IntegrationEvent` (`EventId`, `OccurredOnUtc`) plus `[EventName("svc.event.v1")]`. The wire name, never a .NET type name, identifies an event; `EventTypeRegistry` maps names to types.
 - Publishing: `IEventPublisher`/`EventPublisher` serializes (`IEventSerializer`, System.Text.Json web defaults) via `EventMessageFactory` into an `OutgoingMessage` and hands it to the transport's `IEventProducer`. `IEventPublisher` is registered as a factory so consume-only services pass `ValidateOnBuild`.
@@ -28,7 +29,7 @@ All public types are in namespace `Mehedi.EventBus` (note: not `Mehedi.EventBus.
 - `EventHeaders` (standard header names), `TraceContext` (W3C) and `EventBusDiagnostics` (ActivitySource `Mehedi.EventBus`).
 - `AddEventBus(bus => ...)` returns an `EventBusBuilder`; transport packages add extension methods on it (`AddKafka`, `AddOutbox`, ...).
 
-Any change to these interfaces is a breaking change for downstream implementation packages.
+Any change to the public interfaces is a breaking change for downstream transport packages.
 
 ## Release / versioning
 
@@ -36,8 +37,10 @@ Two release lines:
 - `master` → 3.x, targets `net10.0`.
 - `release/net8` → 1.x, targets `net8.0`; maintenance only. Its workflows trigger on `release/net8` instead of `master`. Port fixes there by cherry-picking; don't merge `master` into it.
 
-On each branch, `.github/workflows/publish.yml` runs on every push to that branch that touches `src/Mehedi.EventBus.Abstractions/**`: it auto-bumps the build number in the `<Version>` element of the `.csproj`, commits that bump back to the branch as `github-actions`, then publishes to NuGet and tags `v<version>`. Consequently:
-- Don't bump the third (patch) segment by hand, because the workflow increments it before every publish. Setting `2.1.0` therefore publishes `2.1.1`. Edit `<Version>` yourself only for major or minor changes.
-- Expect a bot commit on the branch after merging source changes — pull before further work.
+On `master`, `.github/workflows/publish.yml` runs on every push that touches `src/Mehedi.EventBus.Abstractions/**`. It bumps the third segment of `<Version>` in the `.csproj` (`3.0.0` → `3.0.1`), tests, packs and pushes to NuGet. Only after a successful push does it commit the bump back to `master` and tag `v<version>`. Consequently:
+- Don't bump the third segment by hand. Edit `<Version>` yourself only for major or minor changes; setting `3.1.0` publishes `3.1.1`.
+- Expect a bot commit on `master` after merging source changes. Pull before further work.
+- Changes only to examples, tests, workflows or the README don't publish.
+- It uses nuget.org trusted publishing (OIDC through `NuGet/login@v1`), not a stored API key. It depends on the `NUGET_USER` repo secret (the nuget.org profile name), the `nuget` GitHub environment, and a nuget.org policy for workflow file `publish.yml`. Renaming the file or the environment breaks publishing until the policy is updated.
 
-The root `README.md` is packed into the NuGet package (`PackageReadmeFile`), so it doubles as the nuget.org package page.
+The root `README.md` is packed into the NuGet package and is the nuget.org package page, so keep its links absolute (GitHub URLs); relative links break on nuget.org.
