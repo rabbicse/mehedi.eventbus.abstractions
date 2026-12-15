@@ -1,25 +1,35 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <!-- publish.yml publishes this version if it is new on nuget.org, otherwise the next patch. -->
     <Version>3.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata -->
+  <PropertyGroup>
+    <PackageId>Mehedi.EventBus.Abstractions</PackageId>
+    <Title>Mehedi.EventBus.Abstractions</Title>
     <Authors>Md Mehedi Hasan</Authors>
-    <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports (Mehedi.EventBus.Kafka) and the transactional outbox/inbox (Mehedi.EventBus.Outbox) build on it.</Description>
-    <PackageTags>eventbus;event-bus;integration-events;messaging;microservices;event-driven;outbox;inbox;dotnet;net10</PackageTags>
+    <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports such as Mehedi.EventBus.Kafka and Mehedi.EventBus.InMemory build on it.</Description>
+    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;microservices;event-driven;kafka;outbox;inbox;opentelemetry;dotnet;net10</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <PackageReleaseNotes>3.0: breaking. Wire names via [EventName] and EventTypeRegistry, typed handlers with ConsumeContext, consume filters, IMessageDispatcher for transports, IEventPublisher, standard headers and W3C trace propagation. IntegrationEvent is abstract with EventId (UUID v7) and OccurredOnUtc. Payloads use camelCase JSON. See the README for the upgrade guide.</PackageReleaseNotes>
+    <!-- Source Link and symbols, so consumers can step into the code. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
