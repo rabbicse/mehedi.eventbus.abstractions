@@ -5,12 +5,23 @@
 Some useful base classes and interfaces, mainly used with the Message Brokers. Apache Kafka, RabbitMQ or any other message broker integration will use or implement in generic fashion inside ASP.NET Core applications.
 
 ## Technologies
-- .NET Core 8
+- .NET 10
 - C#
 - xUnit
 
 ## Prerequisites
-- net8.0
+- net10.0
+
+## Versions
+| Package version | Target framework | Branch |
+|---|---|---|
+| 2.x | net10.0 | `master` |
+| 1.x | net8.0 | `release/net8` |
+
+Applications still on .NET 8 should stay on the 1.x line:
+```bash
+dotnet add package Mehedi.EventBus.Abstractions --version 1.*
+```
 
 ## References
 - [eShop](https://github.com/dotnet/eShop/tree/main/src/EventBus)
