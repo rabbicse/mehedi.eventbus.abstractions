@@ -36,7 +36,7 @@ All public types are in namespace `Mehedi.EventBus` (not `Mehedi.EventBus.Abstra
 - **Registration.** `AddEventBus(bus => ...)` returns an `EventBusBuilder`. Transports are extension methods on it: `AddInMemory()`, `AddKafka()`.
 - **The InMemory transport** is a channel-backed `IEventProducer` and a `BackgroundService` pump that feeds the dispatcher in publish order. `InMemoryMessagePump.ToIncoming` writes the same headers a broker transport would.
 
-Any change to the public interfaces is a breaking change for downstream transport packages.
+Any change to the public interfaces is a breaking change for downstream transport packages. Follow semver: don't remove a public type in a minor release; mark it `[Obsolete]` and remove it in the next major (as with `IIntegrationEventOutbox`, which goes in 4.0).
 
 ## Release / versioning
 
