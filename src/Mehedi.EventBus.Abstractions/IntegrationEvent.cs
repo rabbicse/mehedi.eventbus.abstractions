@@ -1,22 +1,22 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace Mehedi.EventBus;
 
 /// <summary>
-/// Represents an integration event.
-/// Source: https://github.com/dotnet/eShop/blob/main/src/EventBus/Events/IntegrationEvent.cs
+/// The base of every integration event: a fact one service tells the others about, after it happened.
 /// </summary>
-public record IntegrationEvent
+/// <remarks>
+/// Give each event type a stable wire name with <see cref="EventNameAttribute"/>, for example
+/// <c>[EventName("orders.order-placed.v1")]</c>. The name travels in the <c>event-name</c> header, so a consumer can
+/// read events from a service it shares no code with, and renaming a class breaks no one.
+/// </remarks>
+public abstract record IntegrationEvent
 {
-    /// <summary>
-    /// Gets or sets the unique identifier of the integration event.
-    /// </summary>
+    /// <summary>Identifies this occurrence. Consumers use it to ignore a redelivered message.</summary>
     [JsonInclude]
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid EventId { get; init; } = Guid.NewGuid();
 
-    /// <summary>
-    /// Gets or sets the creation date of the integration event in UTC format.
-    /// </summary>
+    /// <summary>When the fact happened, in UTC.</summary>
     [JsonInclude]
-    public DateTime CreationDate { get; set; } = DateTime.UtcNow;
+    public DateTime OccurredOnUtc { get; init; } = DateTime.UtcNow;
 }
