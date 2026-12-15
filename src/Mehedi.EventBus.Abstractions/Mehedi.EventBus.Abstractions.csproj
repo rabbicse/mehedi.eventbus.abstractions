@@ -1,21 +1,35 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <Version>2.0.1</Version>
+    <!-- The publish workflow increments the third segment before packing: 2.0.0 is published as 2.0.1. -->
+    <Version>2.0.0</Version>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata -->
+  <PropertyGroup>
+    <PackageId>Mehedi.EventBus.Abstractions</PackageId>
+    <Title>Mehedi.EventBus.Abstractions</Title>
     <Authors>Md Mehedi Hasan</Authors>
-    <Description>Some useful base classes and interfaces, mainly used with the Message Brokers. Apache Kafka, RabbitMQ or any other message broker integration will use or implement in generic fashion inside ASP.NET Core applications.</Description>
+    <Description>Broker-agnostic contracts for event-driven .NET services: a base IntegrationEvent with stable wire names and partition keys, typed event handlers, a producer, and a transactional outbox port. Build Apache Kafka, RabbitMQ or any other transport against one small, dependency-free API.</Description>
+    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;kafka;rabbitmq;outbox;microservices;event-driven;asp.net-core</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>2.0: targets .NET 10. Adds typed handlers (IIntegrationEventHandler&lt;T&gt;), stable event names ([IntegrationEventName]), partition keys, and the IIntegrationEventOutbox port. Event ids are now time-ordered (UUID v7) and Id/CreationDate are init-only. .NET 8 applications stay on 1.x.</PackageReleaseNotes>
+    <!-- Source Link and symbols, so consumers can step into the code. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\..\README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
