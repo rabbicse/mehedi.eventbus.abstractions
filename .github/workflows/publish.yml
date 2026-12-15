@@ -1,9 +1,9 @@
-name: publish Mehedi.EventBus.Kafka to nuget
+name: publish Mehedi.EventBus.Abstractions (net8, 1.x) to nuget
 on:
   workflow_dispatch:
   push:
     branches: 
-      - master
+      - release/net8
     paths:
       - 'src/Mehedi.EventBus.Abstractions/**'
       

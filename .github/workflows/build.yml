@@ -2,9 +2,9 @@ name: Build and Test
 on:
   workflow_dispatch:
   push:
-    branches: [ master ]
+    branches: [ release/net8 ]
   pull_request:
-    branches: [ master ]
+    branches: [ release/net8 ]
 
 jobs:
   build:
