@@ -40,5 +40,6 @@ On `master`, `.github/workflows/publish.yml` runs on every push that touches `sr
 - Don't bump the third segment by hand. Edit `<Version>` yourself only for major or minor changes; setting `2.1.0` publishes `2.1.1`.
 - Expect a bot commit on `master` after merging source changes. Pull before further work.
 - Changes only to examples, tests, workflows or the README don't publish.
+- It uses nuget.org trusted publishing (OIDC through `NuGet/login@v1`), not a stored API key. It depends on the `NUGET_USER` repo secret (the nuget.org profile name), the `nuget` GitHub environment, and a nuget.org policy for workflow file `publish.yml`. Renaming the file or the environment breaks publishing until the policy is updated.
 
 The root `README.md` is packed into the NuGet package and is the nuget.org package page, so keep its links absolute (GitHub URLs); relative links break on nuget.org.

@@ -8,7 +8,8 @@ on:
       - 'src/Mehedi.EventBus.Abstractions/**'
 
 permissions:
-  contents: write
+  contents: write   # commit the version bump and push the tag
+  id-token: write   # trusted publishing: lets NuGet/login exchange a GitHub OIDC token for a NuGet key
 
 # Never run two publishes at once: both would bump to the same version.
 concurrency:
@@ -19,6 +20,8 @@ jobs:
   publish:
     name: list on nuget
     runs-on: ubuntu-latest
+    # Must match the Environment field of the nuget.org trusted publishing policy.
+    environment: nuget
     steps:
       - uses: actions/checkout@v4
 
@@ -41,11 +44,19 @@ jobs:
       - name: Pack
         run: dotnet pack src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj --configuration Release --output artifacts
 
+      # Trusted publishing: a short-lived (1 hour) API key instead of a stored secret.
+      # Requested right before the push so it cannot expire first.
+      - name: NuGet login (OIDC -> temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}   # nuget.org profile name, not the email address
+
       # Pushes the .nupkg and the matching .snupkg symbol package.
       - name: Push to nuget.org
         run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
 
       - name: Commit version bump and tag
         run: |
