@@ -32,7 +32,9 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       # Publish the csproj version if nuget.org doesn't have it yet (e.g. a new 3.0.0),
       # otherwise the next patch (3.0.0 -> 3.0.1). The bump is committed only after a successful push.

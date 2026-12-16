@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- publish.yml publishes this version if it is new on nuget.org, otherwise the next patch. -->
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
@@ -13,7 +13,7 @@
     <Title>Mehedi.EventBus.Abstractions</Title>
     <Authors>Md Mehedi Hasan</Authors>
     <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports such as Mehedi.EventBus.Kafka and Mehedi.EventBus.InMemory build on it.</Description>
-    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;microservices;event-driven;kafka;outbox;inbox;opentelemetry;dotnet;net10</PackageTags>
+    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;microservices;event-driven;kafka;outbox;inbox;opentelemetry;dotnet;net8;net10</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>

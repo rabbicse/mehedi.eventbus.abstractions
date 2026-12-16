@@ -5,7 +5,30 @@ public class IntegrationEventIdentityTests
     [Fact]
     public void The_event_id_is_a_time_ordered_uuid_v7()
     {
-        new OrderPlaced(Guid.NewGuid(), 10m).EventId.Version.Should().Be(7);
+        // xxxxxxxx-xxxx-7xxx-[89ab]xxx-xxxxxxxxxxxx (RFC 9562): version 7, variant 10.
+        var id = new OrderPlaced(Guid.NewGuid(), 10m).EventId.ToString("D");
+
+        id[14].Should().Be('7');
+        id[19].Should().BeOneOf('8', '9', 'a', 'b');
+    }
+
+    [Fact]
+    public void The_event_id_encodes_the_occurrence_time()
+    {
+        var @event = new OrderPlaced(Guid.NewGuid(), 1m);
+
+        // The first 48 bits are the Unix time in milliseconds.
+        var unixMs = Convert.ToInt64(@event.EventId.ToString("N")[..12], 16);
+
+        unixMs.Should().Be(new DateTimeOffset(@event.OccurredOnUtc).ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public void Event_ids_are_unique()
+    {
+        var ids = Enumerable.Range(0, 10_000).Select(_ => new OrderPlaced(Guid.NewGuid(), 1m).EventId).ToHashSet();
+
+        ids.Should().HaveCount(10_000);
     }
 
     [Fact]

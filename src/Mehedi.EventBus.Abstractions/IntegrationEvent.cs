@@ -19,7 +19,11 @@ public abstract record IntegrationEvent
     protected IntegrationEvent()
     {
         var now = DateTimeOffset.UtcNow;
+#if NET9_0_OR_GREATER
         EventId = Guid.CreateVersion7(now);
+#else
+        EventId = UuidV7.Create(now);
+#endif
         OccurredOnUtc = now.UtcDateTime;
     }
 
