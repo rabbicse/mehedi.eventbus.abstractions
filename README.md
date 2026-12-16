@@ -121,7 +121,7 @@ The [`.http` file](https://github.com/rabbicse/mehedi.eventbus.abstractions/blob
 | Package | What it adds | Status |
 |---|---|---|
 | [`Mehedi.EventBus.InMemory`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/src/Mehedi.EventBus.InMemory) | In-process transport for tests, local development and modular monoliths. Not durable. | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.InMemory?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.InMemory/) |
-| [`Mehedi.EventBus.Kafka`](https://github.com/rabbicse/mehedi.eventbus.kafka) | Apache Kafka producer and hosted consumers, retries, dead-letter topics. | 3.x for this API is in development. The 2.0.x on NuGet uses the older 1.x API. |
+| [`Mehedi.EventBus.Kafka`](https://github.com/rabbicse/mehedi.eventbus.kafka) | Apache Kafka producer and hosted consumers, retries, dead-letter topics. | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.Kafka?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.Kafka/) 3.x works with this API; 2.x and older use the 1.x/2.x API. |
 | [`Mehedi.EventBus.Outbox`](https://github.com/rabbicse/mehedi.eventbus.outbox) | Transactional outbox and idempotent inbox on EF Core. | In development, not yet on NuGet. |
 
 ### Write your own transport
@@ -192,6 +192,23 @@ Assert.Equal("Ada Lovelace", directory.Find(id)?.DisplayName);
 ### Integration-test the whole flow
 
 Register `AddInMemory()` in a test host and publish through `IEventPublisher`. Messages go through the same dispatcher, filters and handlers as in production.
+
+### Move from in-memory to Kafka
+
+Install [`Mehedi.EventBus.Kafka`](https://www.nuget.org/packages/Mehedi.EventBus.Kafka/) and swap `AddInMemory()` for the Kafka producer and a consumer group. Events, handlers, filters and publishing code stay the same.
+
+```csharp
+builder.Services.AddEventBus(bus => bus
+    .AddHandler<CustomerCreatedEvent, CustomerCreatedHandler>()
+    .AddKafka(builder.Configuration.GetSection("Kafka"))   // { "BootstrapServers": "localhost:9092", "ClientId": "billing" }
+    .AddKafkaConsumer(consumer =>
+    {
+        consumer.GroupId = "billing";
+        consumer.Topics = ["kyc.customers"];
+    }));
+```
+
+Kafka delivers at least once and retries failed messages before moving them to a dead-letter topic, so make handlers idempotent.
 
 ### Evolve an event without breaking consumers
 
