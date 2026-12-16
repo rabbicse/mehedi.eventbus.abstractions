@@ -16,6 +16,10 @@ concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  PROJECT: src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj
+  PACKAGE_ID: mehedi.eventbus.abstractions   # lower case, as in the nuget.org flat container URL
+
 jobs:
   publish:
     name: list on nuget
@@ -30,19 +34,30 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # Increment the third version segment, e.g. 2.0.0 -> 2.0.1. Committed only after a successful push.
-      - name: Bump build version
-        id: bump
-        uses: vers-one/dotnet-project-version-updater@v1.6
-        with:
-          file: "src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj"
-          version: bump-build
+      # Publish the csproj version if nuget.org doesn't have it yet (e.g. a new 3.0.0),
+      # otherwise the next patch (3.0.0 -> 3.0.1). The bump is committed only after a successful push.
+      - name: Choose version
+        id: version
+        run: |
+          current=$(grep -oP '(?<=<Version>)[^<]+' "$PROJECT")
+          published=$(curl -sf "https://api.nuget.org/v3-flatcontainer/$PACKAGE_ID/index.json" || echo '{"versions":[]}')
+          if echo "$published" | grep -q "\"$current\""; then
+            IFS=. read -r major minor patch <<< "$current"
+            next="$major.$minor.$((patch + 1))"
+            sed -i "s#<Version>$current</Version>#<Version>$next</Version>#" "$PROJECT"
+            echo "bumped=true" >> "$GITHUB_OUTPUT"
+          else
+            next="$current"
+            echo "bumped=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "Publishing $next (csproj had $current)"
 
       - name: Test
         run: dotnet test --configuration Release
 
       - name: Pack
-        run: dotnet pack src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj --configuration Release --output artifacts
+        run: dotnet pack "$PROJECT" --configuration Release --output artifacts
 
       # Trusted publishing: a short-lived (1 hour) API key instead of a stored secret.
       # Requested right before the push so it cannot expire first.
@@ -62,10 +77,14 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add src/Mehedi.EventBus.Abstractions/Mehedi.EventBus.Abstractions.csproj
-          git commit -m "Bump project version to ${{ steps.bump.outputs.newVersion }}"
-          git tag "v${{ steps.bump.outputs.newVersion }}"
-          git push origin HEAD "v${{ steps.bump.outputs.newVersion }}"
+          tag="v${{ steps.version.outputs.version }}"
+          if [ "${{ steps.version.outputs.bumped }}" = "true" ]; then
+            git add "$PROJECT"
+            git commit -m "Bump project version to ${{ steps.version.outputs.version }}"
+            git push origin HEAD
+          fi
+          git tag "$tag"
+          git push origin "$tag"
 
       - uses: actions/upload-artifact@v4
         with:

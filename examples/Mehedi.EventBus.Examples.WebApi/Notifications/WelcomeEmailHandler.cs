@@ -2,15 +2,15 @@ using Mehedi.EventBus.Examples.WebApi.Kyc;
 
 namespace Mehedi.EventBus.Examples.WebApi.Notifications;
 
-/// <summary>A second, independent consumer of the same event. This one uses the producer's contract type.</summary>
-public sealed partial class WelcomeEmailHandler(ILogger<WelcomeEmailHandler> logger)
-    : IIntegrationEventHandler<CustomerCreatedEvent>
+/// <summary>A second, independent consumer of the same event.</summary>
+public sealed partial class WelcomeEmailHandler(ILogger<WelcomeEmailHandler> logger) : IIntegrationEventHandler<CustomerCreatedEvent>
 {
     public Task HandleAsync(CustomerCreatedEvent @event, ConsumeContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(context);
 
-        LogWelcomeEmail(@event.Email, context.EventName, @event.EventId);
+        LogWelcomeEmail(@event.Email, context.EventName, context.EventId);
         return Task.CompletedTask;
     }
 

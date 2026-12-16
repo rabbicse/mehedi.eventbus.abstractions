@@ -1,3 +1,5 @@
+using Mehedi.EventBus;
+using Mehedi.EventBus.Examples.WebApi.Diagnostics;
 using Mehedi.EventBus.Examples.WebApi.Kyc;
 using Mehedi.EventBus.Examples.WebApi.Notifications;
 using Mehedi.EventBus.Examples.WebApi.Ordering;
@@ -6,10 +8,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<KnownCustomers>();
 
-// Swap AddInMemoryEventBus for a real transport (for example Mehedi.EventBus.Kafka); the handlers stay the same.
-builder.Services.AddInMemoryEventBus()
-    .AddHandler<Mehedi.EventBus.Examples.WebApi.Kyc.CustomerCreatedEvent, CustomerCreatedHandler>()
-    .AddHandler<Mehedi.EventBus.Examples.WebApi.Kyc.CustomerCreatedEvent, WelcomeEmailHandler>();
+// Swap AddInMemory() for a broker transport (for example AddKafka() from Mehedi.EventBus.Kafka);
+// events, handlers and filters stay the same.
+builder.Services
+    .AddEventBus(bus => bus
+        .AddConsumeFilter<TimingFilter>()
+        .AddHandler<CustomerCreatedEvent, CustomerCreatedHandler>()
+        .AddHandler<CustomerCreatedEvent, WelcomeEmailHandler>())
+    .AddInMemory();
 
 var app = builder.Build();
 

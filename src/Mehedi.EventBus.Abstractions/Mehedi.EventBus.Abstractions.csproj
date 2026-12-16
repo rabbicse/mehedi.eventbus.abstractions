@@ -1,22 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <Version>3.0.1</Version>
+    <!-- publish.yml publishes this version if it is new on nuget.org, otherwise the next patch. -->
+    <Version>3.1.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata -->
+  <PropertyGroup>
     <PackageId>Mehedi.EventBus.Abstractions</PackageId>
     <Title>Mehedi.EventBus.Abstractions</Title>
     <Authors>Md Mehedi Hasan</Authors>
-    <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports (Mehedi.EventBus.Kafka) and the transactional outbox/inbox (Mehedi.EventBus.Outbox) build on it.</Description>
-    <PackageTags>eventbus;event-bus;integration-events;messaging;microservices;event-driven;outbox;inbox;dotnet;net10</PackageTags>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Broker-agnostic event bus for .NET: integration events with stable wire names, typed handlers, consume filters (middleware), a message dispatcher, W3C trace propagation and JSON serialization. Transports such as Mehedi.EventBus.Kafka and Mehedi.EventBus.InMemory build on it.</Description>
+    <PackageTags>eventbus;event-bus;integration-events;messaging;message-broker;microservices;event-driven;kafka;outbox;inbox;opentelemetry;dotnet;net10</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <PackageReleaseNotes>3.1: event ids are time-ordered UUID v7 values again, with EventId and OccurredOnUtc taken from one instant. IIntegrationEventOutbox is obsolete (use IOutbox from Mehedi.EventBus.Outbox) and will be removed in 4.0. Adds the Mehedi.EventBus.InMemory 2.x transport. 3.0 was breaking: see the README for the upgrade guide.</PackageReleaseNotes>
+    <!-- Source Link and symbols, so consumers can step into the code. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
@@ -25,7 +29,10 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>

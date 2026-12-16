@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- publish-inmemory.yml publishes this version if it is new on nuget.org, otherwise the next patch. 2.x pairs with Abstractions 3.x. -->
+    <Version>2.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata -->
+  <PropertyGroup>
+    <PackageId>Mehedi.EventBus.InMemory</PackageId>
+    <Title>Mehedi.EventBus.InMemory</Title>
+    <Authors>Md Mehedi Hasan</Authors>
+    <Description>In-process transport for Mehedi.EventBus.Abstractions: publish integration events and run typed handlers and consume filters inside one application, through the same dispatcher as broker transports. For tests, local development, samples and modular monoliths. Swap in a broker transport such as Kafka without changing events or handlers.</Description>
+    <PackageTags>eventbus;event-bus;in-memory;integration-events;messaging;testing;modular-monolith;event-driven;asp.net-core</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/rabbicse/mehedi.eventbus.abstractions</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>2.0: rebuilt for Mehedi.EventBus.Abstractions 3.x. Registers with AddEventBus(...).AddInMemory() and dispatches through IMessageDispatcher, so consume filters and tracing apply. 1.x is for Abstractions 2.x.</PackageReleaseNotes>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Packed as a NuGet dependency on the Abstractions version in its csproj. -->
+    <ProjectReference Include="..\Mehedi.EventBus.Abstractions\Mehedi.EventBus.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mehedi.EventBus.InMemory.Tests" />
+  </ItemGroup>
+
+</Project>
