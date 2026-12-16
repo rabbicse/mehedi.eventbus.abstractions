@@ -16,7 +16,10 @@ jobs:
     - name: Setup .NET Core
       uses: actions/setup-dotnet@v4
       with:
-          dotnet-version: '10.0.x'
+          # .NET 8 runs the net8.0 tests; the .NET 10 SDK builds both targets.
+          dotnet-version: |
+            8.0.x
+            10.0.x
     - name: Install dependencies
       run: dotnet restore
     - name: Build

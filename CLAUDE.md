@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Two NuGet packages for event-driven .NET 10 services:
+Two NuGet packages for event-driven .NET 8 and .NET 10 services:
 
 - `Mehedi.EventBus.Abstractions` (3.x): the broker-agnostic core. It covers events and wire names, the publisher, typed handlers, consume filters, the dispatcher and tracing. It may depend on `Microsoft.Extensions.*.Abstractions`, but never on a broker client.
 - `Mehedi.EventBus.InMemory` (2.x): an in-process transport, and the reference for how transports work.
@@ -22,7 +22,7 @@ dotnet run --project examples/Mehedi.EventBus.Examples.WebApi   # http://localho
 ```
 
 - **Package versions** live only in `Directory.Packages.props` (central package management). A `Version` on a `PackageReference` fails the build (NU1008).
-- **Shared build settings** come from `Directory.Build.props`: `net10.0`, `AnalysisLevel=latest-recommended` and `TreatWarningsAsErrors`.
+- **Shared build settings** come from `Directory.Build.props`: `net10.0`, `AnalysisLevel=latest-recommended` and `TreatWarningsAsErrors`. The two libraries and their test projects override it with `net8.0;net10.0` (the examples stay on `net10.0`). APIs newer than .NET 8 need a fallback: `Uuid7` wraps `Guid.CreateVersion7`, which is .NET 9+. Build with the .NET 10 SDK; running the net8.0 tests needs the .NET 8 runtime.
 - **Test projects** use `tests/Directory.Build.props`, which also relaxes the test-only rules (CA1707, CA1515, CA2263, xUnit1051).
 
 ## Architecture
@@ -41,7 +41,7 @@ Any change to the public interfaces is a breaking change for downstream transpor
 ## Release / versioning
 
 Release lines:
-- `master` → Abstractions 3.x and InMemory 2.x, `net10.0`.
+- `master` → Abstractions 3.x and InMemory 2.x: `net8.0` and `net10.0` from Abstractions 3.2 / InMemory 2.1 (`net10.0` only before).
 - `release/net8` → Abstractions 1.x, `net8.0`, maintenance only. Its workflows trigger on `release/net8`. Port fixes there by cherry-picking; don't merge `master` into it.
 - Abstractions 2.x and InMemory 1.x (the 2.x model on .NET 10) have no maintenance branch.
 

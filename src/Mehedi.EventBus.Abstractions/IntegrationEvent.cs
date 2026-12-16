@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace Mehedi.EventBus;
 
@@ -19,7 +19,7 @@ public abstract record IntegrationEvent
     protected IntegrationEvent()
     {
         var now = DateTimeOffset.UtcNow;
-        EventId = Guid.CreateVersion7(now);
+        EventId = Uuid7.Create(now);
         OccurredOnUtc = now.UtcDateTime;
     }
 

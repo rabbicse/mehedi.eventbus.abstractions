@@ -179,7 +179,7 @@ public sealed class InMemoryTransportTests
     [Fact]
     public void The_incoming_message_carries_the_standard_headers()
     {
-        var eventId = Guid.CreateVersion7();
+        var eventId = Guid.NewGuid();
         var occurred = new DateTime(2026, 12, 16, 8, 30, 0, DateTimeKind.Utc);
         var outgoing = new OutgoingMessage("orders", "k1", "orders.order-placed.v1", eventId, occurred, new byte[] { 1 })
         {
