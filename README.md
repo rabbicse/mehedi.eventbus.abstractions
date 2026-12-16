@@ -122,7 +122,7 @@ The [`.http` file](https://github.com/rabbicse/mehedi.eventbus.abstractions/blob
 |---|---|---|
 | [`Mehedi.EventBus.InMemory`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master/src/Mehedi.EventBus.InMemory) | In-process transport for tests, local development and modular monoliths. Not durable. | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.InMemory?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.InMemory/) |
 | [`Mehedi.EventBus.Kafka`](https://github.com/rabbicse/mehedi.eventbus.kafka) | Apache Kafka producer and hosted consumers, retries, dead-letter topics. | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.Kafka?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.Kafka/) 3.x works with this API; 2.x and older use the 1.x/2.x API. |
-| [`Mehedi.EventBus.Outbox`](https://github.com/rabbicse/mehedi.eventbus.outbox) | Transactional outbox and idempotent inbox on EF Core. | In development, not yet on NuGet. |
+| [`Mehedi.EventBus.Outbox`](https://github.com/rabbicse/mehedi.eventbus.outbox) | Transactional outbox and idempotent inbox on EF Core (8 and 10). | [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.Outbox?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.Outbox/) |
 
 ### Write your own transport
 
@@ -221,7 +221,7 @@ Kafka delivers at least once and retries failed messages before moving them to a
 - [ ] Every event has an `[EventName("<service>.<event>.v<n>")]`.
 - [ ] Handlers are idempotent: an upsert, or a check of `context.EventId` against already processed ids (an inbox).
 - [ ] Events of one aggregate are published with the aggregate id as the key.
-- [ ] Events that accompany a database write go through a transactional outbox, not a direct `PublishAsync`.
+- [ ] Events that accompany a database write go through a transactional outbox, not a direct `PublishAsync`. [Mehedi.EventBus.Outbox](https://www.nuget.org/packages/Mehedi.EventBus.Outbox/) does this on EF Core: `IOutbox.Add(topic, key, @event)` before `SaveChanges`.
 - [ ] The trace source `Mehedi.EventBus` is added to OpenTelemetry.
 - [ ] Payloads carry facts and ids, not secrets or more personal data than the consumers need.
 
