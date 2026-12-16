@@ -53,4 +53,4 @@ await publisher.PublishAsync("kyc.customers", customerId.ToString(), new Custome
 | 2.x | 3.x (this README) |
 | 1.x | 2.x (`AddInMemoryEventBus().AddHandler<TEvent, THandler>()`) |
 
-Requires .NET 10. Source, examples and docs: https://github.com/rabbicse/mehedi.eventbus.abstractions
+Supports .NET 8 and .NET 10. Source, examples and docs: https://github.com/rabbicse/mehedi.eventbus.abstractions

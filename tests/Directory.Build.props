@@ -6,6 +6,9 @@
        exercised on purpose (CA2263), and cancellation tokens are optional in these short tests (xUnit1051). -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);CA1707;CA1515;CA2263;xUnit1051</NoWarn>
+    <!-- Run every test on both runtimes the packages support. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
   </PropertyGroup>
 
 </Project>

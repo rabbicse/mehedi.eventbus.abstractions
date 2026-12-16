@@ -3,10 +3,10 @@
 [![NuGet](https://img.shields.io/nuget/v/Mehedi.EventBus.Abstractions?logo=nuget)](https://www.nuget.org/packages/Mehedi.EventBus.Abstractions/)
 [![NuGet downloads](https://img.shields.io/nuget/dt/Mehedi.EventBus.Abstractions)](https://www.nuget.org/packages/Mehedi.EventBus.Abstractions/)
 [![Build and Test](https://github.com/rabbicse/mehedi.eventbus.abstractions/actions/workflows/build.yml/badge.svg)](https://github.com/rabbicse/mehedi.eventbus.abstractions/actions/workflows/build.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)
+![.NET 8 | 10](https://img.shields.io/badge/.NET-8%20%7C%2010-512BD4?logo=dotnet)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](https://github.com/rabbicse/mehedi.eventbus.abstractions/blob/master/LICENSE)
 
-**A small, broker-agnostic event bus core for .NET 10.** Define integration events and typed handlers once, add middleware and tracing, and run it all over Apache Kafka or an in-memory transport. Your services stay independent of each other and of the broker.
+**A small, broker-agnostic event bus core for .NET 8 and .NET 10.** Define integration events and typed handlers once, add middleware and tracing, and run it all over Apache Kafka or an in-memory transport. Your services stay independent of each other and of the broker.
 
 ```csharp
 // Service A publishes a fact...
@@ -44,7 +44,7 @@ public sealed class ReserveStock(IStock stock) : IIntegrationEventHandler<OrderP
 - **Tracing built in.** Publishing and consuming create `Activity` spans and carry the W3C trace context across the broker, ready for OpenTelemetry.
 - **Ordering where you need it.** The message key is the partition key: give an aggregate's events the same key and they stay in order.
 - **One dispatcher for every transport.** Kafka and in-memory transports hand messages to the same `IMessageDispatcher`, so behaviour in tests matches production.
-- **Built for .NET 10.** Event ids are time-ordered UUID v7 values, which index well in outbox and inbox tables. The package ships with XML docs, Source Link and symbols.
+- **Built for .NET 8 and .NET 10 (both LTS).** Event ids are time-ordered UUID v7 values on both, which index well in outbox and inbox tables. The package ships with XML docs, Source Link and symbols.
 
 ## Install
 
@@ -235,12 +235,13 @@ If you need sagas, scheduled messages and many transports out of the box, a full
 
 | Package | Target | Branch | Model |
 |---|---|---|---|
-| **3.x** | .NET 10 | [`master`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master) | This README: `[EventName]`, `IEventPublisher`, `IMessageDispatcher`, filters, tracing. |
+| **3.x** | .NET 8 and .NET 10 (from 3.2) | [`master`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/master) | This README: `[EventName]`, `IEventPublisher`, `IMessageDispatcher`, filters, tracing. |
 | 2.x | .NET 10 | none, superseded by 3.x | `[IntegrationEventName]`, `IEventProducer.PublishAsync(IntegrationEvent)`, `GetPartitionKey()`. |
-| 1.x | .NET 8 | [`release/net8`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/release/net8) | Same model as 2.x, on .NET 8. |
+| 1.x | .NET 8 | [`release/net8`](https://github.com/rabbicse/mehedi.eventbus.abstractions/tree/release/net8), maintenance only | Same model as 2.x, on .NET 8. |
 
 ```bash
-dotnet add package Mehedi.EventBus.Abstractions --version 1.*   # .NET 8 applications
+dotnet add package Mehedi.EventBus.Abstractions                # .NET 8 or .NET 10: the 3.x API
+dotnet add package Mehedi.EventBus.Abstractions --version 1.*   # .NET 8 code that still uses the 1.x API
 ```
 
 **Upgrading to 3.0 (breaking):**
@@ -262,7 +263,7 @@ During a rolling upgrade, 1.x and 2.x consumers can't read 3.x messages, because
 Issues and pull requests are welcome, especially new transports, recipes and documentation fixes.
 
 ```bash
-dotnet build   # .NET 10 SDK; analyzers run with warnings as errors
+dotnet build   # .NET 10 SDK; tests run on .NET 8 and .NET 10, so install both runtimes
 dotnet test    # xunit.v3 on Microsoft.Testing.Platform
 ```
 

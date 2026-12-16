@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Two NuGet packages for event-driven .NET 10 services:
+Two NuGet packages for event-driven .NET services. Both target `net8.0` and `net10.0`:
 
 - `Mehedi.EventBus.Abstractions` (3.x): the broker-agnostic core. It covers events and wire names, the publisher, typed handlers, consume filters, the dispatcher and tracing. It may depend on `Microsoft.Extensions.*.Abstractions`, but never on a broker client.
 - `Mehedi.EventBus.InMemory` (2.x): an in-process transport, and the reference for how transports work.
@@ -21,8 +21,9 @@ dotnet pack src/Mehedi.EventBus.Abstractions -c Release
 dotnet run --project examples/Mehedi.EventBus.Examples.WebApi   # http://localhost:5080, requests in the .http file
 ```
 
-- **Package versions** live only in `Directory.Packages.props` (central package management). A `Version` on a `PackageReference` fails the build (NU1008).
-- **Shared build settings** come from `Directory.Build.props`: `net10.0`, `AnalysisLevel=latest-recommended` and `TreatWarningsAsErrors`.
+- **Package versions** live only in `Directory.Packages.props` (central package management). A `Version` on a `PackageReference` fails the build (NU1008). `Microsoft.Extensions.*` versions depend on the target: 8.0.x for `net8.0`, `$(ExtensionsVersion)` (10.0.x) otherwise. Update both groups together, and don't let a tool raise the `net8.0` ones to 10.0. That would push .NET 8 apps onto the 10.0 libraries and hide .NET 8 gaps, such as the 8.0 logging generator not seeing primary-constructor loggers.
+- **Shared build settings** come from `Directory.Build.props`: `net10.0`, `AnalysisLevel=latest-recommended` and `TreatWarningsAsErrors`. `src/Directory.Build.props` and `tests/Directory.Build.props` switch packages and tests to `net8.0;net10.0`; examples stay on `net10.0`. `dotnet test` runs every test on both runtimes, so the .NET 8 runtime must be installed.
+- **.NET 8 gaps:** APIs newer than .NET 8 need `#if NET9_0_OR_GREATER` with a fallback, as with `Guid.CreateVersion7` and the internal `UuidV7`. Build a project with `-f net8.0` to see only those errors.
 - **Test projects** use `tests/Directory.Build.props`, which also relaxes the test-only rules (CA1707, CA1515, CA2263, xUnit1051).
 
 ## Architecture
@@ -41,8 +42,8 @@ Any change to the public interfaces is a breaking change for downstream transpor
 ## Release / versioning
 
 Release lines:
-- `master` → Abstractions 3.x and InMemory 2.x, `net10.0`.
-- `release/net8` → Abstractions 1.x, `net8.0`, maintenance only. Its workflows trigger on `release/net8`. Port fixes there by cherry-picking; don't merge `master` into it.
+- `master` → Abstractions 3.x and InMemory 2.x, `net8.0` and `net10.0` (from Abstractions 3.2 and InMemory 2.1).
+- `release/net8` → Abstractions 1.x (the old API), `net8.0`, maintenance only. New .NET 8 users should take 3.x. Its workflows trigger on `release/net8`. Port fixes there by cherry-picking; don't merge `master` into it.
 - Abstractions 2.x and InMemory 1.x (the 2.x model on .NET 10) have no maintenance branch.
 
 Each package has a workflow on `master`, triggered by changes under its `src/` folder: `publish.yml` for Abstractions and `publish-inmemory.yml` for InMemory.

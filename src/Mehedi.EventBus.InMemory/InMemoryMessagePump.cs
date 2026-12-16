@@ -15,6 +15,8 @@ internal sealed partial class InMemoryMessagePump(
     InMemoryTransportOptions options,
     ILogger<InMemoryMessagePump> logger) : BackgroundService
 {
+    // A field, not the primary-constructor parameter: the .NET 8 logging source generator only finds fields.
+    private readonly ILogger _logger = logger;
     private long _position;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
