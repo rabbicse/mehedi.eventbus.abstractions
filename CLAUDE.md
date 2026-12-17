@@ -9,7 +9,7 @@ Two NuGet packages for event-driven .NET services. Both target `net8.0` and `net
 - `Mehedi.EventBus.Abstractions` (3.x): the broker-agnostic core. It covers events and wire names, the publisher, typed handlers, consume filters, the dispatcher and tracing. It may depend on `Microsoft.Extensions.*.Abstractions`, but never on a broker client.
 - `Mehedi.EventBus.InMemory` (2.x): an in-process transport, and the reference for how transports work.
 
-Other transports and companions live in separate repositories and build on the same API: `Mehedi.EventBus.Kafka` (3.x on NuGet; its `Directory.Packages.props` pins the Abstractions version) and `Mehedi.EventBus.Outbox` (in development, with its own `IOutbox`).
+Other transports and companions live in separate repositories and build on the same API: `Mehedi.EventBus.Kafka` (3.x on NuGet; its `Directory.Packages.props` pins the Abstractions version) and `Mehedi.EventBus.Outbox` (on NuGet, with its own `IOutbox`; publishes on a `v*` tag push).
 
 ## Commands
 
